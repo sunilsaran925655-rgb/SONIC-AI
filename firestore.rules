@@ -1,0 +1,257 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['EN', 'HI', 'AUTO'];
+    }
+
+    function isValidStyle(style) {
+      return style in ['CONCISE', 'BALANCED', 'CREATIVE'];
+    }
+
+    function isValidPersonality(mode) {
+      return mode in ['FRIENDLY', 'FUNNY', 'PROFESSIONAL', 'SAVAGE', 'SAD', 'SERIOUS'];
+    }
+
+    function isValidAutoReplyMode(mode) {
+      return mode in ['OFF', 'BUSY', 'SMART_SAFE'];
+    }
+
+    function isValidMemoryCategory(cat) {
+      return cat in ['FACT', 'PREFERENCE', 'GOAL', 'NOTE'];
+    }
+
+    function isValidAiProvider(provider) {
+      return provider in ['GEMINI', 'GROQ', 'OPENAI', 'COMPATIBLE'];
+    }
+
+    function isValidSecurityEventType(t) {
+      return t in [
+        'SPEAKER_VERIFIED',
+        'SPEAKER_REJECTED',
+        'PIN_VERIFIED',
+        'PIN_FAILED',
+        'COMMAND_BLOCKED',
+        'AUTO_REPLY_FILTERED',
+        'WAKE_TRIGGERED',
+        'PHONE_ACTION_EXECUTED',
+        'PHONE_ACTION_BLOCKED',
+        'AI_FALLBACK_USED'
+      ];
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             isValidLanguage(data.preferredLanguage) &&
+             isValidStyle(data.responseStyle) &&
+             (!('personalityMode' in data) || isValidPersonality(data.personalityMode)) &&
+             data.autoSpeak is bool &&
+             (!('continuousVoiceMode' in data) || data.continuousVoiceMode is bool) &&
+             data.speechRate is number && data.speechRate >= 0.5 && data.speechRate <= 2.0 &&
+             data.orbPulseEnabled is bool &&
+             (!('speakerLockEnabled' in data) || data.speakerLockEnabled is bool) &&
+             (!('guestPublicAllowed' in data) || data.guestPublicAllowed is bool) &&
+             (!('voiceEnrolled' in data) || data.voiceEnrolled is bool) &&
+             (!('voiceSampleCount' in data) || (data.voiceSampleCount is int && data.voiceSampleCount >= 0 && data.voiceSampleCount <= 20)) &&
+             (!('voiceThreshold' in data) || (data.voiceThreshold is number && data.voiceThreshold >= 0.5 && data.voiceThreshold <= 0.95)) &&
+             (!('pinEnabled' in data) || data.pinEnabled is bool) &&
+             (!('autoReplyMode' in data) || isValidAutoReplyMode(data.autoReplyMode)) &&
+             (!('autoReplyPrivacyStrict' in data) || data.autoReplyPrivacyStrict is bool) &&
+             (!('wakeWordEnabled' in data) || data.wakeWordEnabled is bool) &&
+             (!('wakePhrase' in data) || (data.wakePhrase is string && data.wakePhrase.size() >= 1 && data.wakePhrase.size() <= 40)) &&
+             (!('antiSpoofEnabled' in data) || data.antiSpoofEnabled is bool) &&
+             (!('adultProfanityEnabled' in data) || data.adultProfanityEnabled is bool) &&
+             (!('preferredAiProvider' in data) || isValidAiProvider(data.preferredAiProvider)) &&
+             (!('autoFallbackEnabled' in data) || data.autoFallbackEnabled is bool) &&
+             (!('compareModeEnabled' in data) || data.compareModeEnabled is bool) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidConversation(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.preview is string && data.preview.size() <= 200 &&
+             isValidLanguage(data.language) &&
+             data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 10000 &&
+             data.pinned is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data, userId, conversationId) {
+      return data.userId is string && data.userId == userId &&
+             data.conversationId is string && data.conversationId == conversationId &&
+             data.role in ['user', 'model'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 20000 &&
+             isValidLanguage(data.language) &&
+             data.voiceInput is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAiMemory(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 500 &&
+             isValidMemoryCategory(data.category) &&
+             data.pinned is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSecurityEvent(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidSecurityEventType(data.eventType) &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 200 &&
+             data.blocked is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // --- Collection: /users/{userId} (Strict Owner-Only PII & Preferences) ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'preferredLanguage', 'responseStyle', 'autoSpeak', 'speechRate', 'orbPulseEnabled', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'photoUrl', 'preferredLanguage',
+                         'responseStyle', 'personalityMode', 'autoSpeak', 'continuousVoiceMode',
+                         'speechRate', 'orbPulseEnabled', 'speakerLockEnabled', 'guestPublicAllowed',
+                         'voiceEnrolled', 'voiceSampleCount', 'voiceThreshold', 'pinEnabled',
+                         'autoReplyMode', 'autoReplyPrivacyStrict', 'wakeWordEnabled', 'wakePhrase',
+                         'antiSpoofEnabled', 'adultProfanityEnabled', 'preferredAiProvider',
+                         'autoFallbackEnabled', 'compareModeEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'photoUrl', 'preferredLanguage',
+                         'responseStyle', 'personalityMode', 'autoSpeak', 'continuousVoiceMode',
+                         'speechRate', 'orbPulseEnabled', 'speakerLockEnabled', 'guestPublicAllowed',
+                         'voiceEnrolled', 'voiceSampleCount', 'voiceThreshold', 'pinEnabled',
+                         'autoReplyMode', 'autoReplyPrivacyStrict', 'wakeWordEnabled', 'wakePhrase',
+                         'antiSpoofEnabled', 'adultProfanityEnabled', 'preferredAiProvider',
+                         'autoFallbackEnabled', 'compareModeEnabled',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Subcollection: /users/{userId}/conversations/{conversationId} ---
+      match /conversations/{conversationId} {
+        allow get: if isOwner(userId) && isValidId(conversationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'preview', 'language', 'messageCount', 'pinned', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'preview', 'language', 'messageCount', 'pinned', 'createdAt', 'updatedAt']) &&
+                         isValidConversation(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         isValidConversation(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'preview', 'language', 'messageCount', 'pinned', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(conversationId);
+
+        // --- Subcollection: /users/{userId}/conversations/{conversationId}/messages/{messageId} ---
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+          allow list: if isOwner(userId) && isValidId(conversationId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(conversationId) &&
+                           isValidId(messageId) &&
+                           incoming().keys().hasAll(['userId', 'conversationId', 'role', 'text', 'language', 'voiceInput', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'conversationId', 'role', 'text', 'language', 'voiceInput', 'createdAt']) &&
+                           isValidChatMessage(incoming(), userId, conversationId);
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+        }
+      }
+
+      // --- Subcollection: /users/{userId}/memories/{memoryId} ---
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().keys().hasAll(['userId', 'content', 'category', 'pinned', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'content', 'category', 'pinned', 'createdAt', 'updatedAt']) &&
+                         isValidAiMemory(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         isValidAiMemory(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['content', 'category', 'pinned', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+
+      // --- Subcollection: /users/{userId}/securityEvents/{eventId} ---
+      match /securityEvents/{eventId} {
+        allow get: if isOwner(userId) && isValidId(eventId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(eventId) &&
+                         incoming().keys().hasAll(['userId', 'eventType', 'summary', 'blocked', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'eventType', 'summary', 'blocked', 'createdAt']) &&
+                         isValidSecurityEvent(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(eventId);
+      }
+    }
+  }
+}

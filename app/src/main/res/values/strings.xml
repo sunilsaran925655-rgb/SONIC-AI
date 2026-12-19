@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">SONIC AI</string>
+    <string name="sonic_accessibility_label">SONIC AI Text &amp; Navigation Assistant</string>
+    <string name="sonic_accessibility_description">With your explicit permission, helps type, paste, select, edit, or replace text in focused non-password input fields and navigate screens (Back, Home, Recents, Notifications) only when you invoke a voice or text command.</string>
+    <string name="sonic_notification_listener_label">SONIC AI Incoming Message Reader</string>
+</resources>

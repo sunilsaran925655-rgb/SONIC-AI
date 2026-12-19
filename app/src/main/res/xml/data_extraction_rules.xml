@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <!-- Never back up PIN hashes, voiceprints, replay fingerprints, or consented local recordings -->
+        <exclude domain="sharedpref" path="sonic_security_pin_store.xml" />
+        <exclude domain="sharedpref" path="sonic_voiceprint_store.xml" />
+        <exclude domain="sharedpref" path="sonic_replay_history.xml" />
+        <exclude domain="sharedpref" path="sonic_ambient_prefs.xml" />
+        <exclude domain="file" path="ambient_recordings/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="sonic_security_pin_store.xml" />
+        <exclude domain="sharedpref" path="sonic_voiceprint_store.xml" />
+        <exclude domain="sharedpref" path="sonic_replay_history.xml" />
+        <exclude domain="sharedpref" path="sonic_ambient_prefs.xml" />
+        <exclude domain="file" path="ambient_recordings/" />
+    </device-transfer>
+</data-extraction-rules>

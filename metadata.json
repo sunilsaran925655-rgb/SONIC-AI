@@ -1,0 +1,6 @@
+{
+  "name": "SONIC AI",
+  "description": "Futuristic AI voice and chat assistant with Hindi and English support, animated 3D orb, glassmorphic dark UI, cloud chat history, and profile settings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

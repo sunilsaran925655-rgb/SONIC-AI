@@ -1,0 +1,120 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and SONIC AI assistant, personality, voice, privacy, and security preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "email": { "type": "string", "description": "User email address (PII, owner-only)." },
+        "photoUrl": { "type": "string", "description": "Optional profile avatar URL." },
+        "preferredLanguage": { "type": "string", "enum": ["EN", "HI", "AUTO"], "description": "Assistant language preference." },
+        "responseStyle": { "type": "string", "enum": ["CONCISE", "BALANCED", "CREATIVE"], "description": "AI response verbosity." },
+        "personalityMode": { "type": "string", "enum": ["FRIENDLY", "FUNNY", "PROFESSIONAL", "SAVAGE", "SAD", "SERIOUS"], "description": "Assistant personality persona." },
+        "autoSpeak": { "type": "boolean", "description": "Automatically read AI responses aloud via TTS." },
+        "continuousVoiceMode": { "type": "boolean", "description": "Automatically re-listen after AI finishes speaking." },
+        "speechRate": { "type": "number", "description": "Text-to-Speech speaking rate (0.5 to 2.0)." },
+        "orbPulseEnabled": { "type": "boolean", "description": "Enable dynamic audio-reactive orb animation." },
+        "speakerLockEnabled": { "type": "boolean", "description": "Require owner voice match for private commands." },
+        "guestPublicAllowed": { "type": "boolean", "description": "Allow general public queries from unrecognized voices." },
+        "voiceEnrolled": { "type": "boolean", "description": "Metadata flag indicating local on-device voiceprint is enrolled." },
+        "voiceSampleCount": { "type": "integer", "description": "Number of enrollment samples recorded locally." },
+        "voiceThreshold": { "type": "number", "description": "Speaker verification similarity threshold (0.5 to 0.95)." },
+        "pinEnabled": { "type": "boolean", "description": "Metadata flag indicating local salted PIN hash is configured." },
+        "autoReplyMode": { "type": "string", "enum": ["OFF", "BUSY", "SMART_SAFE"], "description": "Privacy-safe auto-reply mode." },
+        "autoReplyPrivacyStrict": { "type": "boolean", "description": "Redact sensitive entities and block AI memory in auto-replies." },
+        "wakeWordEnabled": { "type": "boolean", "description": "Enable background foreground-service wake-word monitoring." },
+        "wakePhrase": { "type": "string", "description": "Configured wake phrase label." },
+        "antiSpoofEnabled": { "type": "boolean", "description": "Enable on-device anti-spoofing liveness checks for speaker verification." },
+        "adultProfanityEnabled": { "type": "boolean", "description": "Opt-in toggle allowing optional spicy adult wit in Full Savage mode." },
+        "preferredAiProvider": { "type": "string", "enum": ["GEMINI", "GROQ", "OPENAI", "COMPATIBLE"], "description": "Primary AI Brain provider." },
+        "autoFallbackEnabled": { "type": "boolean", "description": "Automatically fall back to another configured AI provider on error." },
+        "compareModeEnabled": { "type": "boolean", "description": "Enable quick multi-provider response comparison shortcut." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "preferredLanguage", "responseStyle", "autoSpeak", "speechRate", "orbPulseEnabled", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "A chat session metadata document owned by a single user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Short conversation title." },
+        "preview": { "type": "string", "description": "Latest message preview snippet." },
+        "language": { "type": "string", "enum": ["EN", "HI", "AUTO"], "description": "Primary language of conversation." },
+        "messageCount": { "type": "integer", "description": "Number of messages in conversation." },
+        "pinned": { "type": "boolean", "description": "Whether conversation is pinned to top." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "preview", "language", "messageCount", "pinned", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A single message turn inside a user conversation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "conversationId": { "type": "string", "description": "Parent conversation document ID." },
+        "role": { "type": "string", "enum": ["user", "model"], "description": "Speaker role." },
+        "text": { "type": "string", "description": "Message body text." },
+        "language": { "type": "string", "enum": ["EN", "HI", "AUTO"], "description": "Language active when message was created." },
+        "voiceInput": { "type": "boolean", "description": "True when captured via microphone." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "conversationId", "role", "text", "language", "voiceInput", "createdAt"]
+    },
+    "AiMemory": {
+      "title": "AiMemory",
+      "description": "Long-term personal AI memory fact saved by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "content": { "type": "string", "description": "Memory fact or preference text." },
+        "category": { "type": "string", "enum": ["FACT", "PREFERENCE", "GOAL", "NOTE"], "description": "Memory classification." },
+        "pinned": { "type": "boolean", "description": "Always prioritize this memory in AI context." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "content", "category", "pinned", "createdAt", "updatedAt"]
+    },
+    "SecurityEvent": {
+      "title": "SecurityEvent",
+      "description": "Audit log event for voice verification, PIN checks, blocked commands, and wake triggers.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "eventType": { "type": "string", "enum": ["SPEAKER_VERIFIED", "SPEAKER_REJECTED", "PIN_VERIFIED", "PIN_FAILED", "COMMAND_BLOCKED", "AUTO_REPLY_FILTERED", "WAKE_TRIGGERED", "PHONE_ACTION_EXECUTED", "PHONE_ACTION_BLOCKED", "AI_FALLBACK_USED"], "description": "Security event type." },
+        "summary": { "type": "string", "description": "Short non-sensitive event summary." },
+        "blocked": { "type": "boolean", "description": "True if an action or command was blocked." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "eventType", "summary", "blocked", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Private user profile and SONIC AI preferences."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "Conversation" },
+      "description": "User's private AI conversation threads."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "ChatMessage" },
+      "description": "Ordered message turns belonging to a user's conversation."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "AiMemory" },
+      "description": "Owner's private long-term AI memory entries."
+    },
+    "/users/{userId}/securityEvents/{eventId}": {
+      "schema": { "$ref": "SecurityEvent" },
+      "description": "Owner's private security and privacy audit trail."
+    }
+  }
+}
